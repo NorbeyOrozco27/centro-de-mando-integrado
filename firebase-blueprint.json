@@ -1,0 +1,239 @@
+{
+  "entities": {
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "Represents a transport vehicle in the fleet.",
+      "type": "object",
+      "properties": {
+        "numero_interno": { "type": "string", "description": "Internal fleet number." },
+        "placa": { "type": "string", "description": "License plate." },
+        "active": { "type": "boolean", "description": "Whether the vehicle is active." }
+      },
+      "required": ["numero_interno", "active"]
+    },
+    "Table": {
+      "title": "Schedule Table",
+      "description": "A template for a daily schedule.",
+      "type": "object",
+      "properties": {
+        "numero_tabla": { "type": "string" },
+        "zona": { "type": "string" },
+        "descripcion": { "type": "string" }
+      },
+      "required": ["numero_tabla", "zona"]
+    },
+    "Schedule": {
+      "title": "Schedule Entry",
+      "description": "A specific trip within a table.",
+      "type": "object",
+      "properties": {
+        "table_id": { "type": "string" },
+        "hora": { "type": "string", "format": "time" },
+        "origen": { "type": "string" },
+        "destino": { "type": "string" },
+        "via": { "type": "string" }
+      },
+      "required": ["table_id", "hora", "origen", "destino"]
+    },
+    "DailyOperation": {
+      "title": "Daily Operation",
+      "description": "A vehicle assigned to a schedule for a specific day.",
+      "type": "object",
+      "properties": {
+        "fecha": { "type": "string", "format": "date" },
+        "vehicle_id": { "type": "string" },
+        "schedule_id": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPERATIVO", "CANCELADO", "REEMPLAZADO", "RETRASADO", "ADELANTADO", "REPARTIDO"] },
+        "delay_minutes": { "type": "number" },
+        "new_time": { "type": "string", "format": "time" },
+        "replacement_vehicle_id": { "type": "string" },
+        "observations": { "type": "string" },
+        "responsible_email": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fecha", "vehicle_id", "schedule_id", "status"]
+    },
+    "Driver": {
+      "title": "Driver",
+      "description": "A vehicle driver.",
+      "type": "object",
+      "properties": {
+        "nombre": { "type": "string" },
+        "cedula": { "type": "string" },
+        "telefono": { "type": "string" },
+        "active": { "type": "boolean" },
+        "vehicle_titular_id": { "type": "string" }
+      },
+      "required": ["nombre", "cedula", "active"]
+    },
+    "DriverAssignment": {
+      "title": "Driver Assignment",
+      "description": "Assigns a driver to a specific trip on a specific day.",
+      "type": "object",
+      "properties": {
+        "fecha": { "type": "string", "format": "date" },
+        "vehicle_id": { "type": "string" },
+        "schedule_id": { "type": "string" },
+        "driver_id": { "type": "string" },
+        "is_relevante": { "type": "boolean" },
+        "status": { "type": "string" }
+      },
+      "required": ["fecha", "vehicle_id", "driver_id"]
+    },
+    "Novedad": {
+      "title": "Novedad (Historial)",
+      "description": "Historical log of changes made to rodamientos.",
+      "type": "object",
+      "properties": {
+        "tipo": { "type": "string", "enum": ["CAMBIO_ESTADO", "ASIGNACION", "ELIMINACION"] },
+        "descripcion": { "type": "string" },
+        "detalles": { "type": "object" },
+        "usuario": { "type": "string" },
+        "fecha": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tipo", "descripcion", "usuario", "fecha"]
+    },
+    "User": {
+      "title": "User",
+      "description": "System user with role-based access.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "nombre": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "operator", "viewer"] }
+      },
+      "required": ["email", "role"]
+    },
+    "Config": {
+      "title": "Configuration",
+      "description": "System-wide configuration settings.",
+      "type": "object",
+      "properties": {
+        "whatsappNumber": { "type": "string" },
+        "telegramGroup": { "type": "string" },
+        "telegramBotToken": { "type": "string" },
+        "telegramChatId": { "type": "string" },
+        "autoNotify": { "type": "boolean" }
+      }
+    },
+    "ShiftHandover": {
+      "title": "Shift Handover",
+      "description": "Log for shift handover between dispatchers.",
+      "type": "object",
+      "properties": {
+        "fecha": { "type": "string", "format": "date" },
+        "hora": { "type": "string", "format": "time" },
+        "usuario_id": { "type": "string" },
+        "usuario_nombre": { "type": "string" },
+        "conductores": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "driver_id": { "type": "string" },
+              "nombre": { "type": "string" },
+              "estado": { "type": "string", "enum": ["INCAPACITADO", "LICENCIA", "PERMISO", "DISPONIBLE"] },
+              "observaciones": { "type": "string" }
+            }
+          }
+        },
+        "reemplazos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "vehicle_id": { "type": "string" },
+              "numero_interno": { "type": "string" },
+              "tabla_numero": { "type": "string" },
+              "zona": { "type": "string" },
+              "observaciones": { "type": "string" }
+            }
+          }
+        },
+        "taller": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "vehicle_id": { "type": "string" },
+              "numero_interno": { "type": "string" },
+              "estado_taller": { "type": "string", "enum": ["NO_SALE", "SALE_OTRO_TURNO", "SALE_RECORRIDO", "SALE_DOBLE"] },
+              "observaciones": { "type": "string" }
+            }
+          }
+        },
+        "mantenimiento": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "vehicle_id": { "type": "string" },
+              "numero_interno": { "type": "string" },
+              "fecha_programada": { "type": "string", "format": "date" },
+              "zona": { "type": "string" },
+              "observaciones": { "type": "string" }
+            }
+          }
+        },
+        "tablas_faltantes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "numero_tabla": { "type": "string" },
+              "zona": { "type": "string" },
+              "observaciones": { "type": "string" }
+            }
+          }
+        },
+        "ordenes_operaciones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "tipo": { "type": "string", "enum": ["PARAR_DESPACHOS", "CAPACITACION", "DESCARGOS", "OTRO"] },
+              "descripcion": { "type": "string" }
+            }
+          }
+        },
+        "notas_generales": { "type": "string" }
+      },
+      "required": ["fecha", "hora", "usuario_id"]
+    },
+    "LeaveRequest": {
+      "title": "Leave Request",
+      "description": "A permission request from a driver.",
+      "type": "object",
+      "properties": {
+        "driver_id": { "type": "string" },
+        "driver_nombre": { "type": "string" },
+        "tipo": { "type": "string", "enum": ["CITA_MEDICA", "TEMA_LEGAL", "CUMPLEANOS_EUCARISTIA", "NO_ULTIMO_DOBLE"] },
+        "descripcion": { "type": "string" },
+        "fecha_solicitud": { "type": "string", "format": "date-time" },
+        "fecha_permiso": { "type": "string", "format": "date" },
+        "status": { "type": "string", "enum": ["PENDIENTE", "APROBADO", "NO_APROBADO"] },
+        "aprobado_por": { "type": "string" },
+        "fecha_aprobacion": { "type": "string", "format": "date-time" },
+        "observaciones_director": { "type": "string" },
+        "telegram_sent": { "type": "boolean" }
+      },
+      "required": ["driver_id", "tipo", "descripcion", "fecha_solicitud", "status"]
+    }
+  },
+  "firestore": {
+    "vehicles": { "schema": { "$ref": "Vehicle" }, "description": "Collection of vehicles." },
+    "tables": { "schema": { "$ref": "Table" }, "description": "Collection of schedule tables." },
+    "schedules": { "schema": { "$ref": "Schedule" }, "description": "Collection of schedule entries." },
+    "daily_operations": { "schema": { "$ref": "DailyOperation" }, "description": "Collection of daily operation records." },
+    "drivers": { "schema": { "$ref": "Driver" }, "description": "Collection of drivers." },
+    "driver_assignments": { "schema": { "$ref": "DriverAssignment" }, "description": "Collection of driver trip assignments." },
+    "novedades": { "schema": { "$ref": "Novedad" }, "description": "Collection of operation reports." },
+    "logs": { "schema": { "type": "object" }, "description": "Audit and debug logs." },
+    "history": { "schema": { "type": "object" }, "description": "Historical data records." },
+    "rodamiento_snapshots": { "schema": { "type": "object" }, "description": "Snapshots of the entire rodamiento state." },
+    "users": { "schema": { "$ref": "User" }, "description": "Collection of system users." },
+    "config": { "schema": { "$ref": "Config" }, "description": "System configuration collection." },
+    "shift_handovers": { "schema": { "$ref": "ShiftHandover" }, "description": "Collection of shift handover logs." },
+    "leave_requests": { "schema": { "$ref": "LeaveRequest" }, "description": "Collection of driver leave requests." }
+  }
+}

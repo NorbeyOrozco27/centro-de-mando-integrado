@@ -1,0 +1,154 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null && request.auth.token.email.lower() != "andresgtplanet@gmail.com";
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.email.lower() == "orozcoarangonorbey@gmail.com" || 
+        request.auth.token.email.lower() == "angelsolaragro@gmail.com" ||
+        request.auth.token.email.lower() == "apavas@gmail.com" ||
+        request.auth.token.email.lower() == "apavas42@gmail.com" ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    function isOperator() {
+      return isAuthenticated() && (
+        isAdmin() || 
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'operator')
+      );
+    }
+
+    function isViewer() {
+      return isAuthenticated() && (
+        isDispatcher() || 
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'viewer')
+      );
+    }
+
+    function isDispatcher() {
+      return isAuthenticated() && (
+        isOperator() ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'dispatcher')
+      );
+    }
+
+    function isValidConfig(data) {
+      return (data.whatsappNumber == null || data.whatsappNumber is string) &&
+             (data.telegramGroup == null || data.telegramGroup is string) &&
+             (data.telegramBotToken == null || data.telegramBotToken is string) &&
+             (data.telegramBotUsername == null || data.telegramBotUsername is string) &&
+             (data.telegramChatId == null || data.telegramChatId is string) &&
+             (data.autoNotify == null || data.autoNotify is bool) &&
+             (data.nimbusToken == null || data.nimbusToken is string) &&
+             (data.nimbusResourceId == null || data.nimbusResourceId is string) &&
+             (data.nimbusBaseUrl == null || data.nimbusBaseUrl is string);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /config/{configId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() && isValidConfig(request.resource.data);
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow update: if isAuthenticated() && (isAdmin() || (request.auth.uid == userId && request.resource.data.role == resource.data.role));
+    }
+
+    match /vehicles/{vehicleId} {
+      allow read: if isViewer();
+      allow write: if isOperator();
+    }
+
+    match /tables/{tableId} {
+      allow read: if isViewer();
+      allow write: if isOperator();
+    }
+
+    match /schedules/{scheduleId} {
+      allow read: if isViewer();
+      allow write: if isOperator();
+    }
+
+    match /daily_operations/{opId} {
+      allow read: if isViewer();
+      allow write: if isDispatcher();
+    }
+
+    match /drivers/{driverId} {
+      allow read: if isViewer();
+      allow write: if isOperator();
+    }
+
+    match /driver_assignments/{assignmentId} {
+      allow read: if isViewer();
+      allow write: if isDispatcher();
+    }
+
+    match /novedades/{novedadId} {
+      allow read: if isViewer();
+      allow write: if isDispatcher();
+    }
+
+    match /logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if isOperator();
+    }
+
+    match /history/{historyId} {
+      allow read: if isViewer();
+      allow write: if isAdmin();
+    }
+
+    match /rodamiento_snapshots/{snapshotId} {
+      allow read: if isViewer();
+      allow create: if isDispatcher();
+      allow update: if isDispatcher();
+      allow delete: if isAdmin();
+    }
+
+    match /shift_handovers/{handoverId} {
+      allow read: if isViewer();
+      allow write: if isOperator();
+    }
+
+    match /driver_scores/{scoreId} {
+      allow read: if isViewer();
+      allow write: if isOperator();
+    }
+
+    match /driver_score_events/{eventId} {
+      allow read: if isViewer();
+      allow write: if isOperator();
+    }
+
+    match /leave_requests/{requestId} {
+      allow read: if isViewer();
+      allow create: if isAuthenticated();
+      allow update: if isOperator();
+      allow delete: if isAdmin();
+    }
+
+    match /taller_registros/{registroId} {
+      allow read: if isViewer();
+      allow create: if isOperator();
+      allow update: if isOperator();
+      allow delete: if isAdmin();
+    }
+  }
+}
